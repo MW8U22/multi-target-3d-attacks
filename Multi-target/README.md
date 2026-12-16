@@ -1,48 +1,39 @@
-# Multi-view 3D evaluation
+Multi-target evaluation for multi-view 3D object detection
+image_metrics.py computes the non-printability score (NPS) and total variation (TV) on a saved RGB image. The example uses a constant image whose color appears in the palette.
+python
+import numpy as np
+from image_metrics import image_scores
+image = np.zeros((4, 4, 3), dtype=float)
+palette = np.array([[0, 0, 0], [1, 1, 1]], dtype=float)
+print(image_scores(image, palette))  # {'NPS': 0.0, 'TV': 0.0}
 
-Offline metrics for **Breaking the Single-Target Ceiling: Multi-Target Adversarial Ground-Patch Attacks on Multi-View 3D Object Detectors**.
+Supply an H × W × 3 image with both dimensions at least 2 and a nonempty K × 3 palette. Use the same color scale for both. NPS averages the distance to the closest palette color. TV sums the mean absolute differences across the horizontal and vertical axes. These measurements alone cannot establish physical print quality.
+Source guide
+All paths below are relative to Multi-target/.
+Path
+Purpose
 
-This release lets readers check the per-frame car detection metric using saved predictions. It includes a small synthetic example, unit tests and two image quality measurements. It does not contain detector inference, model weights, datasets or optimization code. The example verifies the calculation and does not reproduce the paper's experimental tables.
-
-## Run the example
-
-Use Python 3.10 or later. The evaluator requires NumPy. The test suite also uses pytest.
-
-```bash
-python -m pip install -r requirements.txt
-python evaluate.py sample.json
-python -m pytest -q
-```
-
-Expected results, rounded for display
-
-| Frame | AP at 0.5 m | AP at 1 m | AP at 2 m | AP at 4 m | Mean AP |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 0 | 1 | 1 | 1 | 1 | 1.00 |
-| 1 | 0 | 0 | 1 | 1 | 0.50 |
-
-The two frames contribute equally to the final **0.75**. In frame 1 the center error is 1.5 m, so only the last two thresholds count it as a match.
-
-## Saved detection format
-
-The input is a JSON array with one object per frame. See [sample.json](sample.json).
-
-| Field | Each row |
-| --- | --- |
-| `ground_truth` | `[x, y, class_id]` |
-| `predictions` | `[x, y, confidence, class_id]` |
-
-Use the same coordinate system for both sets of centers, with distances in meters. Confidence scores range from 0 to 1. The default car class ID is 0. Choose another integer with `--car-label`. Use an empty array for an empty set of boxes. Missing records require separate handling before evaluation.
-
-## Metric interpretation
-
-- [nusc_metrics.py](nusc_metrics.py) retains the original NumPy scoring and aggregation routines. Predictions are sorted by descending confidence. Each prediction can match one nearest unused reference car within the inclusive distance threshold.
-- Precision is interpolated at 11 recall levels from 0 to 1. The frame score averages the four AP values. Frames with no reference cars or no car predictions receive zero under this convention.
-- The output is a **per-frame AP proxy** on the 0–1 scale. Official nuScenes dataset AP and NDS require separate benchmark evaluation. The helper for reading official summaries only parses existing values.
-- For two aligned sets of frames, a change from 0.8 to 0.6 corresponds to an absolute drop of 20 AP points and a relative drop of 25%. The `abs_drop` field uses the original 0–1 scale. Relative differences at a zero baseline have no meaningful percentage interpretation.
-
-## Image diagnostics
-
+evaluate.py
+Command-line interface and Python entry point for saved detections
+nusc_metrics.py
+NumPy scoring and aggregation used by the standalone evaluator
+image_metrics.py
+NumPy measurements for saved RGB images
+attack/
+Target-set selection, multi-target objective, and spatial mask utilities
+losses/depth_redirect.py
+Geometry-related terms for DDTA and SCSWR, Eqs. (4) and (5)
+losses/mvc_loss.py
+Multi-view consistency loss (MVCL), Eq. (6)
+losses/temporal.py
+Temporal objective (TMP), Eq. (7)
+losses/physical.py
+Printability and total variation terms, Eq. (8)
+eval/
+Detector-output metric adapters and cross-view diagnostics
+The two files named nusc_metrics.py serve different callers. The command-line evaluator imports the NumPy file beside evaluate.py. The file inside eval/ also supports detector-specific outputs. The research modules use PyTorch. The dependencies in requirements.txt cover the standalone evaluator and its tests only.
+Scope of the release
+The source modules document the objectives and evaluation routines described in the paper. The runnable example verifies the metric calculation on synthetic data. Reproducing the experimental tables also requires detector integration, patch rendering and optimization drivers, model checkpoints, datasets, and the original experimental inputs. These are outside this release.
 [image_metrics.py](image_metrics.py) is a standalone NumPy implementation for saved images. It returns mean distance to the nearest palette color (NPS) and the sum of mean horizontal and vertical absolute differences (TV). Supply an RGB image in H × W × 3 layout and an explicit K × 3 palette in matching units. Use the same palette and scale for comparisons. These offline measurements cannot establish physical print quality.
 
 All inputs in the tests are synthetic.
