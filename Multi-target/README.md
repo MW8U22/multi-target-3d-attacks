@@ -1,4 +1,4 @@
-# Multi-target evaluation for multi-view 3D object detection
+# Multi-target attacks for multi-view 3D object detection
 
 **Companion code for _Breaking the Single-Target Ceiling: Multi-Target Adversarial Ground-Patch Attacks on Multi-View 3D Object Detectors_.**
 
