@@ -1,4 +1,4 @@
-Multi-target evaluation for multi-view 3D object detection
+# Multi-target evaluation for multi-view 3D object detection
 image_metrics.py computes the non-printability score (NPS) and total variation (TV) on a saved RGB image. The example uses a constant image whose color appears in the palette.
 python
 import numpy as np
